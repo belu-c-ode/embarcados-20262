@@ -30,3 +30,29 @@ Thumbs.db
 # IDE
 .vscode/*
 !.vscode/extensions.json
+
+# Node
+node_modules/
+dist/
+build/
+coverage/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# AWS
+.aws/
+*.pem
+*.key
+
+# CDK
+cdk.out/
+
+# Logs
+*.log
+
+# IDE
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,9 @@
+{
+  "name": "floodwatch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IoT Flood Monitoring System",
+  "scripts": {
+    "check:env": "node --version && npm --version && aws --version && cdk --version"
+  }
+}
