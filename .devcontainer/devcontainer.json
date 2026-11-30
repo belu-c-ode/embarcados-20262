@@ -1,0 +1,24 @@
+
+{
+  "name": "FloodWatch Development",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/aws-cli:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "amazonwebservices.aws-toolkit-vscode"
+      ]
+    }
+  },
+  "forwardPorts": [
+    3000,
+    5173,
+    8000
+  ],
+  "postCreateCommand": "npm install --global aws-cdk",
+  "remoteUser": "node"
+}
