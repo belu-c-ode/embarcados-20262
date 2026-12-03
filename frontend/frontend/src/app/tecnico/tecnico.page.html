@@ -1,0 +1,656 @@
+
+<ion-content class="technical-page">
+
+  <main class="technical-container">
+
+    <!-- CABEÇALHO -->
+
+    <header class="technical-header">
+
+      <a routerLink="/home" class="back-link">
+        <ion-icon name="arrow-back-outline"></ion-icon>
+        Painel público
+      </a>
+
+      <div class="brand">
+        <ion-icon name="water-outline"></ion-icon>
+        Flood<span>Watch</span>
+      </div>
+
+    </header>
+
+    @if (!authenticated) {
+
+      <!-- AUTENTICAÇÃO -->
+
+      <section class="login-wrapper">
+
+        <div class="login-card">
+
+          <div class="login-icon">
+            <ion-icon
+              name="shield-checkmark-outline">
+            </ion-icon>
+          </div>
+
+          <span class="eyebrow">
+            ACESSO RESTRITO
+          </span>
+
+          <h1>Área técnica</h1>
+
+          <p class="description">
+            Acesso destinado aos responsáveis pela
+            operação e monitoramento da estação.
+          </p>
+
+          <form (ngSubmit)="login()">
+
+            <label for="password">
+              Senha de acesso
+            </label>
+
+            <div class="password-field">
+
+              <ion-icon
+                name="lock-closed-outline">
+              </ion-icon>
+
+              <input
+                id="password"
+                name="password"
+                [type]="showPassword ? 'text' : 'password'"
+                [(ngModel)]="password"
+                placeholder="Digite sua senha"
+                autocomplete="current-password"
+                [disabled]="loading"
+                required
+              />
+
+              <button
+                type="button"
+                class="password-toggle"
+                [attr.aria-label]="showPassword
+                  ? 'Ocultar senha'
+                  : 'Mostrar senha'"
+                (click)="showPassword = !showPassword">
+
+                <ion-icon
+                  [name]="showPassword
+                    ? 'eye-off-outline'
+                    : 'eye-outline'">
+                </ion-icon>
+
+              </button>
+
+            </div>
+
+            @if (error) {
+
+              <div class="feedback error" role="alert">
+                <ion-icon
+                  name="alert-circle-outline">
+                </ion-icon>
+                {{ error }}
+              </div>
+
+            }
+
+            <button
+              class="login-button"
+              type="submit"
+              [disabled]="loading || !password">
+
+              @if (loading) {
+
+                <ion-spinner name="crescent">
+                </ion-spinner>
+
+                Autenticando...
+
+              } @else {
+
+                Acessar painel técnico
+
+                <ion-icon
+                  name="arrow-forward-outline">
+                </ion-icon>
+
+              }
+
+            </button>
+
+          </form>
+
+          <div class="login-footer">
+            <ion-icon name="lock-closed-outline"></ion-icon>
+            Autenticação pelo servidor FloodWatch
+          </div>
+
+        </div>
+
+      </section>
+
+    } @else {
+
+      <!-- PAINEL DO OPERADOR -->
+
+      <section class="operator-heading">
+
+        <div>
+
+          <span class="eyebrow">
+            CENTRO DE OPERAÇÕES
+          </span>
+
+          <h1>Painel técnico</h1>
+
+          <p class="description">
+            Monitoramento e controle da estação 01
+          </p>
+
+        </div>
+
+        <button
+          class="logout-button"
+          (click)="logout()">
+
+          <ion-icon name="log-out-outline"></ion-icon>
+          Encerrar sessão
+
+        </button>
+
+      </section>
+
+      <!-- CONECTIVIDADE -->
+
+      <section class="station-status">
+
+        <div class="station-info">
+
+          <span
+            class="status-dot"
+            [class.online]="isOnline">
+          </span>
+
+          <div>
+
+            <strong>Estação 01</strong>
+
+            <span class="muted">
+              {{ isOnline ? 'Conectada' : 'Sem comunicação recente' }}
+            </span>
+
+          </div>
+
+        </div>
+
+        <div class="update-info">
+
+          <ion-icon name="time-outline"></ion-icon>
+
+          {{ lastUpdateText }}
+
+        </div>
+
+      </section>
+
+      @if (!isOnline) {
+
+        <div class="feedback warning">
+
+          <ion-icon name="warning-outline"></ion-icon>
+
+          A estação não possui telemetria recente.
+          Os controles remotos estão desabilitados.
+
+        </div>
+
+      }
+
+      <!-- INDICADORES -->
+
+      <section class="metrics-grid">
+
+        <article class="metric-card">
+
+          <div class="metric-icon blue">
+            <ion-icon name="water-outline"></ion-icon>
+          </div>
+
+          <span class="metric-label">
+            Nível da água
+          </span>
+
+          <div class="metric-value">
+
+            {{ isOnline
+              ? formatValue(latest?.water_level_cm)
+              : '--' }}
+
+            <small>cm</small>
+
+          </div>
+
+          <span class="muted">
+            Canal de monitoramento
+          </span>
+
+        </article>
+
+        <article class="metric-card">
+
+          <div class="metric-icon amber">
+            <ion-icon name="pulse-outline"></ion-icon>
+          </div>
+
+          <span class="metric-label">
+            Classificação de risco
+          </span>
+
+          <div
+            class="metric-value risk-value"
+            [attr.data-risk]="risk">
+
+            {{ riskLabel }}
+
+          </div>
+
+          <span class="muted">
+            Estado reportado pela estação
+          </span>
+
+        </article>
+
+        <article class="metric-card">
+
+          <div class="metric-icon purple">
+            <ion-icon
+              name="notifications-outline">
+            </ion-icon>
+          </div>
+
+          <span class="metric-label">
+            Alarme sonoro
+          </span>
+
+          <div class="metric-value actuator-value">
+            {{ buzzerLabel }}
+          </div>
+
+          <span class="muted">
+            Buzzer de emergência
+          </span>
+
+        </article>
+
+      </section>
+
+      <!-- CONTROLE E SEGURANÇA -->
+
+      <section class="control-grid">
+
+        <article class="panel barrier-panel">
+
+          <div class="panel-heading">
+
+            <div>
+
+              <span class="eyebrow">
+                ATUADOR REMOTO
+              </span>
+
+              <h2>Controle da cancela</h2>
+
+            </div>
+
+            <span
+              class="state-badge"
+              [attr.data-state]="barrierState">
+
+              {{ barrierLabel }}
+
+            </span>
+
+          </div>
+
+          <!-- REPRESENTAÇÃO DA CANCELA -->
+
+          <div class="barrier-visual">
+
+            <svg
+              viewBox="0 0 340 200"
+              role="img"
+              aria-label="Representação do estado da cancela">
+
+              <defs>
+
+                <pattern
+                  id="barrierStripes"
+                  width="42"
+                  height="24"
+                  patternUnits="userSpaceOnUse">
+
+                  <rect
+                    width="42"
+                    height="24"
+                    fill="#e2e8f0">
+                  </rect>
+
+                  <rect
+                    width="21"
+                    height="24"
+                    fill="#fb7185">
+                  </rect>
+
+                </pattern>
+
+              </defs>
+
+              <rect
+                x="20"
+                y="163"
+                width="300"
+                height="8"
+                rx="4"
+                fill="#334155">
+              </rect>
+
+              <path
+                d="M 25 183 H 315"
+                stroke="#64748b"
+                stroke-width="2"
+                stroke-dasharray="18 12">
+              </path>
+
+              <rect
+                x="39"
+                y="82"
+                width="38"
+                height="81"
+                rx="7"
+                fill="#475569">
+              </rect>
+
+              <rect
+                x="46"
+                y="91"
+                width="24"
+                height="9"
+                rx="3"
+                fill="#38bdf8">
+              </rect>
+
+              <g
+                class="barrier-arm"
+                [class.arm-open]="barrierState === 'open'"
+                [class.arm-unknown]="barrierState === 'unknown'">
+
+                <rect
+                  x="58"
+                  y="108"
+                  width="225"
+                  height="22"
+                  rx="5"
+                  fill="url(#barrierStripes)">
+                </rect>
+
+              </g>
+
+              <circle
+                cx="58"
+                cy="119"
+                r="10"
+                fill="#94a3b8"
+                stroke="#1e293b"
+                stroke-width="3">
+              </circle>
+
+            </svg>
+
+          </div>
+
+          <div class="barrier-mode">
+
+            <span class="muted">
+              Modo de operação
+            </span>
+
+            <strong>{{ modeLabel }}</strong>
+
+          </div>
+
+          <p class="small-note">
+            A posição exibida corresponde ao estado
+            comandado pelo controlador, não a uma
+            medição física independente.
+          </p>
+
+          <div class="command-buttons">
+
+            <button
+              class="command-button open-button"
+              [disabled]="!isOnline || safetyLocked || sending"
+              (click)="sendCommand('OPEN')">
+
+              <ion-icon name="lock-open-outline"></ion-icon>
+
+              Abrir cancela
+
+            </button>
+
+            <button
+              class="command-button close-button"
+              [disabled]="!isOnline || sending"
+              (click)="sendCommand('CLOSE')">
+
+              <ion-icon name="lock-closed-outline"></ion-icon>
+
+              Fechar cancela
+
+            </button>
+
+            <button
+              class="command-button auto-button"
+              [disabled]="!isOnline || sending"
+              (click)="sendCommand('AUTO')">
+
+              <ion-icon name="sync-outline"></ion-icon>
+
+              Modo automático
+
+            </button>
+
+          </div>
+
+          @if (sending) {
+
+            <div class="sending-status">
+
+              <ion-spinner name="crescent"></ion-spinner>
+
+              Publicando comando...
+
+            </div>
+
+          }
+
+          @if (message) {
+
+            <div class="feedback success" role="status">
+
+              <ion-icon
+                name="checkmark-circle-outline">
+              </ion-icon>
+
+              {{ message }}
+
+            </div>
+
+          }
+
+          @if (error) {
+
+            <div class="feedback error" role="alert">
+
+              <ion-icon
+                name="alert-circle-outline">
+              </ion-icon>
+
+              {{ error }}
+
+            </div>
+
+          }
+
+        </article>
+
+        <!-- PAINÉIS LATERAIS -->
+
+        <aside class="side-panels">
+
+          <article class="panel safety-panel">
+
+            <div class="panel-heading">
+
+              <h2>Segurança operacional</h2>
+
+              <ion-icon
+                name="shield-checkmark-outline">
+              </ion-icon>
+
+            </div>
+
+            <div
+              class="safety-status"
+              [class.locked]="safetyLocked">
+
+              <ion-icon
+                [name]="safetyLocked
+                  ? 'lock-closed-outline'
+                  : 'shield-checkmark-outline'">
+              </ion-icon>
+
+              <div>
+
+                <strong>
+
+                  {{ safetyLocked
+                    ? 'Abertura bloqueada'
+                    : 'Abertura permitida' }}
+
+                </strong>
+
+                <p>
+
+                  {{ safetyLocked
+                    ? 'As condições atuais não permitem a abertura remota.'
+                    : 'A telemetria atual permite a solicitação de abertura.' }}
+
+                </p>
+
+              </div>
+
+            </div>
+
+            <p class="small-note">
+              O controlador embarcado possui prioridade
+              sobre os comandos remotos e pode fechar
+              a cancela automaticamente em situações
+              de risco.
+            </p>
+
+          </article>
+
+          <article class="panel command-panel">
+
+            <div class="panel-heading">
+
+              <h2>Último comando</h2>
+
+              <ion-icon name="terminal-outline"></ion-icon>
+
+            </div>
+
+            <div class="detail-row">
+
+              <span>Comando reportado</span>
+
+              <strong>{{ lastCommandLabel }}</strong>
+
+            </div>
+
+            <div class="detail-row">
+
+              <span>Resultado reportado</span>
+
+              <strong>{{ commandResultLabel }}</strong>
+
+            </div>
+
+            <p class="small-note">
+              Informações recebidas pela telemetria.
+              Não representam uma confirmação individual
+              de cada solicitação enviada.
+            </p>
+
+          </article>
+
+          <article class="panel environment-panel">
+
+            <div class="panel-heading">
+
+              <h2>Ambiente</h2>
+
+              <ion-icon name="thermometer-outline"></ion-icon>
+
+            </div>
+
+            <div class="detail-row">
+
+              <span>Temperatura</span>
+
+              <strong>
+
+                {{ isOnline
+                  ? formatValue(latest?.temperature)
+                  : '--' }} °C
+
+              </strong>
+
+            </div>
+
+            <div class="detail-row">
+
+              <span>Umidade</span>
+
+              <strong>
+
+                {{ isOnline
+                  ? formatValue(latest?.humidity)
+                  : '--' }} %
+
+              </strong>
+
+            </div>
+
+          </article>
+
+        </aside>
+
+      </section>
+
+    }
+
+    <footer class="technical-footer">
+
+      <span>FloodWatch</span>
+
+      Projeto acadêmico de monitoramento de enchentes
+      e sistemas embarcados.
+
+    </footer>
+
+  </main>
+
+</ion-content>

@@ -1,0 +1,419 @@
+
+<ion-content [fullscreen]="true">
+
+  <div class="dashboard">
+
+    <!-- CABEÇALHO -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <ion-icon name="water-outline"></ion-icon>
+        </div>
+
+        <div>
+          <h1>Flood<span>Watch</span></h1>
+          <p>Monitoramento de enchentes</p>
+        </div>
+      </div>
+
+      <button class="refresh-button"
+              (click)="refresh()"
+              [disabled]="loading"
+              aria-label="Atualizar dados">
+        <ion-icon name="refresh-outline"
+                  [class.spinning]="loading">
+        </ion-icon>
+      </button>
+    </header>
+
+    <div class="technical-access">
+
+  <button
+    type="button"
+    class="technical-access-button"
+    routerLink="/tecnico">
+
+    <ion-icon name="lock-closed-outline"></ion-icon>
+
+    <span>Área técnica</span>
+
+    <ion-icon name="chevron-forward-outline"></ion-icon>
+
+  </button>
+
+</div>
+
+    <!-- INTRODUÇÃO -->
+    <section class="intro">
+      <div>
+        <span class="eyebrow">MONITORAMENTO EM TEMPO REAL</span>
+        <h2>Como está a situação agora?</h2>
+
+        <p class="location">
+          <ion-icon name="location-outline"></ion-icon>
+          Canal de monitoramento · Estação 01
+        </p>
+      </div>
+
+      <div class="connection" [class.online]="isOnline">
+        <span class="connection-dot"></span>
+        {{ isOnline ? 'Monitoramento ativo' : 'Sem dados recentes' }}
+      </div>
+    </section>
+
+    <!-- ERRO DE COMUNICAÇÃO -->
+    @if (error) {
+      <div class="error-message">
+        <ion-icon name="cloud-offline-outline"></ion-icon>
+        <span>{{ error }}</span>
+      </div>
+    }
+
+    <!-- SITUAÇÃO ATUAL -->
+    <section class="risk-banner" [attr.data-risk]="risk">
+
+      <div class="risk-icon">
+        <ion-icon [name]="riskInfo.icon"></ion-icon>
+      </div>
+
+      <div class="risk-content">
+        <span class="eyebrow">SITUAÇÃO ATUAL</span>
+        <h2>{{ riskInfo.title }}</h2>
+        <p>{{ riskInfo.description }}</p>
+      </div>
+
+      <div class="risk-update">
+        <ion-icon name="time-outline"></ion-icon>
+        {{ lastUpdateText }}
+      </div>
+
+    </section>
+
+    <!-- INFORMAÇÕES PRINCIPAIS -->
+    <section class="overview-grid">
+
+      <!-- NÍVEL DA ÁGUA -->
+      <article class="panel water-panel">
+
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">NÍVEL DO CANAL</span>
+            <h3>Nível atual da água</h3>
+          </div>
+
+          <ion-icon name="water-outline"></ion-icon>
+        </div>
+
+        <div class="water-content">
+
+          <div class="water-information">
+
+            <div class="main-value">
+              {{ formatValue(latest?.water_level_cm, 1) }}
+              <span>cm</span>
+            </div>
+
+            <p class="muted">Capacidade total de 100 cm</p>
+
+            <div class="trend"
+                 [attr.data-trend]="trend.direction">
+
+              <ion-icon [name]="trend.icon"></ion-icon>
+
+              <div>
+                <strong>{{ trend.label }}</strong>
+                <small>{{ trend.description }}</small>
+              </div>
+
+            </div>
+
+            <div class="critical-distance">
+              <span>Distância até o limiar crítico</span>
+
+              <strong>
+                {{ formatValue(distanceToCritical, 1) }} cm
+              </strong>
+            </div>
+
+          </div>
+
+          <!-- REPRESENTAÇÃO DO CANAL -->
+          <div class="tank-container">
+
+            <div class="tank">
+
+              <div class="water-fill"
+                   [style.height.%]="waterPercent">
+
+                <div class="wave wave-one"></div>
+                <div class="wave wave-two"></div>
+
+              </div>
+
+              <div class="threshold critical-line"></div>
+              <div class="threshold attention-line"></div>
+
+              <div class="tank-value">
+                {{ formatValue(latest?.level_percent, 0) }}%
+              </div>
+
+            </div>
+
+            <div class="tank-scale">
+              <span class="scale-100">100</span>
+              <span class="scale-66">66</span>
+              <span class="scale-31">31</span>
+              <span class="scale-0">0</span>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ESCALA DE RISCO -->
+        <div class="risk-scale">
+
+          <div class="scale-track">
+            <div class="normal-segment"></div>
+            <div class="attention-segment"></div>
+            <div class="critical-segment"></div>
+
+            @if (hasValidLevel) {
+              <div class="scale-marker"
+                   [style.left.%]="waterPercent">
+              </div>
+            }
+          </div>
+
+          <div class="scale-labels">
+            <span>Normal</span>
+            <span>Atenção</span>
+            <span>Crítico</span>
+          </div>
+
+        </div>
+
+      </article>
+
+      <!-- CONDIÇÕES AMBIENTAIS -->
+      <div class="weather-grid">
+
+        <article class="panel weather-card">
+          <div class="metric-icon temperature-icon">
+            <ion-icon name="thermometer-outline"></ion-icon>
+          </div>
+
+          <span class="metric-label">Temperatura ambiente</span>
+
+          <div class="metric-value">
+            {{ formatValue(latest?.temperature, 1) }}
+            <span>°C</span>
+          </div>
+
+          <p>Temperatura na região monitorada</p>
+        </article>
+
+        <article class="panel weather-card">
+          <div class="metric-icon humidity-icon">
+            <ion-icon name="water-outline"></ion-icon>
+          </div>
+
+          <span class="metric-label">Umidade do ar</span>
+
+          <div class="metric-value">
+            {{ formatValue(latest?.humidity, 0) }}
+            <span>%</span>
+          </div>
+
+          <p>Umidade relativa do ambiente</p>
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- HISTÓRICO -->
+    <section class="panel history-panel">
+
+      <div class="history-heading">
+        <div>
+          <span class="eyebrow">ACOMPANHAMENTO</span>
+          <h3>O nível da água está mudando?</h3>
+          <p>Veja como o canal se comportou ao longo do tempo.</p>
+        </div>
+
+        <div class="period-selector">
+
+          @for (period of periods; track period.limit) {
+            <button
+              [class.selected]="historyLimit === period.limit"
+              (click)="changePeriod(period.limit)">
+              {{ period.label }}
+            </button>
+          }
+
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas #waterChart></canvas>
+
+        @if (history.length === 0) {
+          <div class="chart-empty">
+            <ion-icon name="analytics-outline"></ion-icon>
+            <span>Aguardando dados do monitoramento</span>
+          </div>
+        }
+      </div>
+
+      <div class="chart-legend">
+        <span>
+          <i class="legend-water"></i>
+          Nível da água
+        </span>
+
+        <span>
+          <i class="legend-attention"></i>
+          Atenção
+        </span>
+
+        <span>
+          <i class="legend-critical"></i>
+          Crítico
+        </span>
+      </div>
+
+      <div class="history-stats">
+
+        <div class="stat">
+          <span>Menor nível</span>
+          <strong>{{ formatValue(minLevel, 1) }} cm</strong>
+        </div>
+
+        <div class="stat">
+          <span>Nível médio</span>
+          <strong>{{ formatValue(averageLevel, 1) }} cm</strong>
+        </div>
+
+        <div class="stat">
+          <span>Maior nível</span>
+          <strong>{{ formatValue(maxLevel, 1) }} cm</strong>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ALERTAS E ORIENTAÇÕES -->
+    <section class="bottom-grid">
+
+      <article class="panel alerts-panel">
+
+        <div class="section-heading">
+          <ion-icon name="notifications-outline"></ion-icon>
+
+          <div>
+            <h3>Histórico de alertas</h3>
+            <p>Mudanças de situação no período selecionado</p>
+          </div>
+        </div>
+
+        <div class="alert-list">
+
+          @for (alert of alerts; track alert.timestamp) {
+
+            <div class="alert-item">
+
+              <div class="alert-dot"
+                   [attr.data-risk]="alert.risk">
+              </div>
+
+              <div class="alert-information">
+                <strong>{{ alert.title }}</strong>
+                <span>{{ alert.description }}</span>
+              </div>
+
+              <time>
+                {{ alert.timestamp | date:'HH:mm:ss' }}
+              </time>
+
+            </div>
+
+          } @empty {
+
+            <div class="empty-alerts">
+              <ion-icon name="information-circle-outline">
+              </ion-icon>
+
+              <p>Nenhuma mudança de risco identificada no período.</p>
+            </div>
+
+          }
+
+        </div>
+
+      </article>
+
+      <article class="panel safety-panel">
+
+        <div class="section-heading">
+          <ion-icon name="shield-checkmark-outline"></ion-icon>
+
+          <div>
+            <h3>Como se proteger</h3>
+            <p>Pequenas atitudes podem salvar vidas.</p>
+          </div>
+        </div>
+
+        <div class="safety-item">
+          <ion-icon name="walk-outline"></ion-icon>
+          <p>Não atravesse ruas, pontes ou caminhos alagados.</p>
+        </div>
+
+        <div class="safety-item">
+          <ion-icon name="home-outline"></ion-icon>
+          <p>Em caso de inundação, procure um local elevado e seguro.</p>
+        </div>
+
+        <div class="safety-item">
+          <ion-icon name="flash-outline"></ion-icon>
+          <p>Evite contato com instalações elétricas em áreas inundadas.</p>
+        </div>
+
+        <div class="emergency-contacts">
+
+          <a href="tel:199" class="emergency-contact">
+            <ion-icon name="call-outline"></ion-icon>
+            <div>
+              <span>Defesa Civil</span>
+              <strong>199</strong>
+            </div>
+          </a>
+
+          <a href="tel:193" class="emergency-contact">
+            <ion-icon name="call-outline"></ion-icon>
+            <div>
+              <span>Bombeiros</span>
+              <strong>193</strong>
+            </div>
+          </a>
+
+        </div>
+
+      </article>
+
+    </section>
+
+    <footer>
+      <ion-icon name="information-circle-outline"></ion-icon>
+
+      <p>
+        Sistema experimental de monitoramento.
+        As informações não substituem os alertas oficiais
+        da Defesa Civil.
+      </p>
+    </footer>
+
+  </div>
+
+</ion-content>
