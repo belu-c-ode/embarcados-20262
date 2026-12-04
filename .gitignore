@@ -56,3 +56,9 @@ cdk.out/
 # IDE
 .vscode/*
 !.vscode/extensions.json
+
+certificates/
+secrets.h
+*.pem
+*.key
+*.crt

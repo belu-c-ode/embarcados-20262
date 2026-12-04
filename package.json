@@ -5,5 +5,8 @@
   "description": "IoT Flood Monitoring System",
   "scripts": {
     "check:env": "node --version && npm --version && aws --version && cdk --version"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.2"
   }
 }
